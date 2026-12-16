@@ -25,6 +25,7 @@ print("testing shape after preprocessing:", x_test.shape)
 
 
 def split_data(x_train, y_train):
+    np.random.seed(42)
     indices = np.random.permutation(len(x_train))
     x_train = x_train[indices]
     y_train = y_train[indices]
@@ -56,3 +57,52 @@ y_test_encoded = one_hot_encode(y_test)
 print("Training labels:", y_train_encoded.shape)
 print("Validation labels:", y_val_encoded.shape)
 print("Testing labels:", y_test_encoded.shape)
+
+def initialize_parameters(layersizes,activation):
+    weights = []
+    biases = []
+    for i in range(len(layersizes)-1):
+        n_in=layersizes[i]
+        n_out=layersizes[i+1]
+        if activation.lower()=="relu"and i<len(layersizes)-2:
+            w=np.random.randn(n_in,n_out)*np.sqrt(2/n_in)
+        else:
+            w=np.random.randn(n_in,n_out)*np.sqrt(2/(n_in+n_out))
+
+        b=np.zeros((1,n_out))
+        weights.append(w)
+        biases.append(b)
+    return weights, biases
+
+
+def sigmoid(z):
+    return 1/(1+np.exp(-z))
+
+def relu(z):
+    return np.maximum(0,z)
+
+def sigmoid_derivative(z):
+    s=sigmoid(z)
+    return s*(1-s)
+
+def relu_derivative(z):
+    return (z>0).astype(float)
+
+def forward(x, weights, biases, activation):
+    Zvalues=[]
+    Avalues=[x]
+    A=x
+    number_of_layers=len(weights)
+    for i in range(number_of_layers):
+        Z=np.dot(A,weights[i])+biases[i]
+        Zvalues.append(z)
+        if i<number_of_layers-1:
+            if activation.lower()=="sigmoid":
+                A=sigmoid(z)
+            elif activation.lower()=="relu":
+                A=relu(z)
+        else:
+            A=Z
+        Avalues.append(A)
+    cache={"Z":Zvalues,"A":Avalues}
+    return A,cache
