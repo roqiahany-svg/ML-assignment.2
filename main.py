@@ -95,14 +95,29 @@ def forward(x, weights, biases, activation):
     number_of_layers=len(weights)
     for i in range(number_of_layers):
         Z=np.dot(A,weights[i])+biases[i]
-        Zvalues.append(z)
+        Zvalues.append(Z)
         if i<number_of_layers-1:
             if activation.lower()=="sigmoid":
-                A=sigmoid(z)
+                A=sigmoid(Z)
             elif activation.lower()=="relu":
-                A=relu(z)
+                A=relu(Z)
         else:
             A=Z
         Avalues.append(A)
     cache={"Z":Zvalues,"A":Avalues}
     return A,cache
+
+
+##lojys code
+
+
+def softmax(z):
+    exp_z=np.exp(z - np.max(z, axis=1, keepdims=True))
+    return exp_z/np.sum(exp_z, axis=1, keepdims=True)
+
+
+def cross_entropy(y_true, y_pred):
+    y_pred=np.clip(y_pred, 1e-12, 1-1e-12)
+    loss=-np.sum(y_true*np.log(y_pred), axis=1)
+    return np.mean(loss)
+
