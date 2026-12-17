@@ -130,6 +130,53 @@ def output_gradients(cache, dZ):
     db=np.sum(dZ, axis=0, keepdims=True)/m
     return dW, db
 
+def hidden_backward(dZ_next, W_next, Z_current, activation):
+
+    dA_current = dZ_next @ W_next.T
+
+    if activation.lower() == "relu":
+        derivative = relu_derivative(Z_current)
+
+    elif activation.lower() == "sigmoid":
+        derivative = sigmoid_derivative(Z_current)
+
+    else:
+        raise ValueError("Unsupported activation")
+
+    dZ_current = dA_current * derivative
+
+    return dZ_current
+
+
+def hidden_gradients(weights, cache, dZ_out, activation):
+
+    L = len(weights)
+
+    dZ = [None] * L
+    dW = [None] * L
+    db = [None] * L
+
+    dZ[-1] = dZ_out
+
+    for l in reversed(range(L - 1)):
+
+        dZ[l] = hidden_backward(
+            dZ[l + 1],
+            weights[l + 1],
+            cache["Z"][l],
+            activation
+        )
+
+        m = cache["A"][l].shape[0]
+
+        dW[l] = cache["A"][l].T @ dZ[l] / m
+
+        db[l] = np.sum(dZ[l], axis=0, keepdims=True) / m
+
+    return dW, db
+
+
+
 
 def evaluate(x, y, weights, biases, activation):
     logits,cache=forward(x, weights, biases, activation)
