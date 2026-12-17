@@ -108,9 +108,6 @@ def forward(x, weights, biases, activation):
     return A,cache
 
 
-##lojys code
-
-
 def softmax(z):
     exp_z=np.exp(z - np.max(z, axis=1, keepdims=True))
     return exp_z/np.sum(exp_z, axis=1, keepdims=True)
@@ -121,3 +118,90 @@ def cross_entropy(y_true, y_pred):
     loss=-np.sum(y_true*np.log(y_pred), axis=1)
     return np.mean(loss)
 
+
+def output_error(y_pred, y_true):
+    return y_pred-y_true
+
+
+def output_gradients(cache, dZ):
+    A_prev=cache["A"][-2]
+    m=A_prev.shape[0]
+    dW=A_prev.T @ dZ/m
+    db=np.sum(dZ, axis=0, keepdims=True)/m
+    return dW, db
+
+
+def evaluate(x, y, weights, biases, activation):
+    logits,cache=forward(x, weights, biases, activation)
+    y_pred=softmax(logits)
+    predictions= np.argmax(y_pred, axis=1)
+    accuracy= np.mean(predictions== y)
+    return accuracy
+
+
+def predict(x, weights, biases, activation):
+    logits, cache = forward(x, weights, biases, activation)
+    y_pred = softmax(logits)
+    prediction = np.argmax(y_pred, axis=1)
+    return prediction[0]
+
+
+
+def train(x_train, y_train, x_val, y_val,weights, biases, activation,epochs, batch_size, learning_rate):
+    #JANA NASR WOHOOOOOOOO
+    #hoty hagtek hena ya jana ya nasrrrr ashan tb'y mashya ma el main xo
+
+    return weights, biases
+
+
+
+def main():
+    x_train, y_train, x_test, y_test=load_data()
+    x_train, x_test=preprocess_data(x_train, x_test)
+    
+    x_train, y_train, x_val, y_val = split_data(x_train, y_train)
+
+    y_train_encoded= one_hot_encode(y_train)
+    y_val_encoded= one_hot_encode(y_val)
+
+    num_hidden_layers= int(input("number of hidden layers: "))
+
+    hidden_sizes=[]
+
+    for i in range(num_hidden_layers):
+        neurons= int(input("number of neurons in hidden layer "+ str(i + 1) + ": "))
+        hidden_sizes.append(neurons)
+
+    activation=input("choose activation (sigmoid/relu): ").lower()
+
+    while activation!="sigmoid" and activation!="relu":
+        activation= input("invalid, write sigmoid or relu: ").lower()
+
+    layersizes=[784]+hidden_sizes+[10]
+
+    print("network architecture:", layersizes)
+
+    weights,biases=initialize_parameters(layersizes, activation)
+    
+    epochs = 10
+    batch_size = 64
+    learning_rate = 0.01
+
+    weights,biases=train(x_train, y_train_encoded,x_val, y_val_encoded,weights, biases, activation,epochs, batch_size, learning_rate)
+
+    val_accuracy=evaluate(x_val, y_val, weights, biases, activation)
+    test_accuracy=evaluate(x_test, y_test, weights, biases, activation)
+
+    print("validation accuracy:", val_accuracy)
+    print("test accuracy:", test_accuracy)
+
+    index = int(input("enter a test image index (0-9999): "))
+
+    prediction = predict(x_test[index:index + 1],weights, biases, activation)
+
+    print("Predicted digit:", prediction)
+    print("Actual digit:", y_test[index])
+
+
+if __name__ == "__main__":
+    main()
