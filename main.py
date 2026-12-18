@@ -194,11 +194,194 @@ def predict(x, weights, biases, activation):
 
 
 
-def train(x_train, y_train, x_val, y_val,weights, biases, activation,epochs, batch_size, learning_rate):
-    #JANA NASR WOHOOOOOOOO
-    #hoty hagtek hena ya jana ya nasrrrr ashan tb'y mashya ma el main xo
+def create_mini_batches(x, y, batch_size):
+
+    indices = np.random.permutation(len(x))
+
+    x_shuffled = x[indices]
+    y_shuffled = y[indices]
+
+    mini_batches = []
+
+    for i in range(0, len(x), batch_size):
+
+        x_batch = x_shuffled[i:i + batch_size]
+        y_batch = y_shuffled[i:i + batch_size]
+
+        mini_batches.append((x_batch, y_batch))
+
+    return mini_batches
+
+
+
+def update_parameters(weights, biases, dW, db, learning_rate):
+
+    for i in range(len(weights)):
+
+        weights[i] -= learning_rate * dW[i]
+
+        biases[i] -= learning_rate * db[i]
 
     return weights, biases
+
+
+
+def train(x_train, y_train, x_val, y_val,weights, biases, activation,epochs, batch_size, learning_rate):
+    
+    for epoch in range(epochs):
+
+  
+        mini_batches = create_mini_batches(
+            x_train, y_train, batch_size
+        )
+
+        total_loss = 0
+
+
+        for x_batch, y_batch in mini_batches:
+
+    
+            logits, cache = forward(
+                x_batch, weights, biases, activation
+            )
+
+     
+            y_pred = softmax(logits)
+            loss = cross_entropy(y_batch, y_pred)
+
+            total_loss += loss * len(x_batch)
+
+ 
+            dZ_out = output_error(y_pred, y_batch)
+
+            dW, db = hidden_gradients(
+                weights, cache, dZ_out, activation
+            )
+
+            dW_out, db_out = output_gradients(
+                cache, dZ_out
+            )
+
+            dW[-1] = dW_out
+            db[-1] = db_out
+
+      
+            weights, biases = update_parameters(
+                weights, biases, dW, db, learning_rate
+            )
+
+  
+        train_loss = total_loss / len(x_train)
+
+   
+        val_logits, val_cache = forward(
+            x_val, weights, biases, activation
+        )
+
+        val_pred = softmax(val_logits)
+        val_loss = cross_entropy(y_val, val_pred)
+
+        print(
+            f"Epoch {epoch + 1}/{epochs} "
+            f"- Training Loss: {train_loss:.4f} "
+            f"- Validation Loss: {val_loss:.4f}"
+        )
+
+    return weights, biases
+
+
+def gradient_check(x, y, weights, biases, activation,
+                   epsilon=1e-7, num_checks=3):
+
+
+    logits, cache = forward(x, weights, biases, activation)
+    y_pred = softmax(logits)
+
+    dZ_out = output_error(y_pred, y)
+
+    dW, db = hidden_gradients(
+        weights, cache, dZ_out, activation
+    )
+
+    dW_out, db_out = output_gradients(cache, dZ_out)
+
+    dW[-1] = dW_out
+    db[-1] = db_out
+
+
+    def calculate_loss():
+        logits, _ = forward(x, weights, biases, activation)
+        y_pred = softmax(logits)
+        return cross_entropy(y, y_pred)
+
+    errors = []
+
+
+    parameters = [
+        ("Weights", weights, dW),
+        ("Biases", biases, db)
+    ]
+
+    for name, params, grads in parameters:
+        for layer in range(len(params)):
+
+            param = params[layer]
+
+            indices = np.linspace(
+                0, param.size - 1,
+                min(num_checks, param.size),
+                dtype=int
+            )
+
+            for flat_index in indices:
+
+                index = np.unravel_index(flat_index, param.shape)
+
+                original_value = param[index]
+
+       
+                param[index] = original_value + epsilon
+                loss_plus = calculate_loss()
+
+                param[index] = original_value - epsilon
+                loss_minus = calculate_loss()
+
+
+                param[index] = original_value
+
+         
+                numerical_gradient = (
+                    loss_plus - loss_minus
+                ) / (2 * epsilon)
+
+
+                analytical_gradient = grads[layer][index]
+
+  
+                relative_error = abs(
+                    numerical_gradient - analytical_gradient
+                ) / max(
+                    1e-8,
+                    abs(numerical_gradient) + abs(analytical_gradient)
+                )
+
+                errors.append(relative_error)
+
+        print(
+            name,
+            "maximum relative error:",
+            max(errors)
+        )
+
+
+    max_error = max(errors)
+
+    if max_error < 1e-5:
+        print("Gradient Check Passed!")
+        return True
+    else:
+        print("Gradient Check Failed!")
+        return False
 
 
 
@@ -229,6 +412,13 @@ def main():
     print("network architecture:", layersizes)
 
     weights,biases=initialize_parameters(layersizes, activation)
+    gradient_check(
+    x_train[:5],
+    y_train_encoded[:5],
+    weights,
+    biases,
+    activation
+)
     
     epochs = 10
     batch_size = 64
